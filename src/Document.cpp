@@ -282,7 +282,14 @@ bool Document::load(const QString &path)
 {
     QImageReader reader(path);
     reader.setAutoTransform(true);
+    // A 600 dpi A4 scan needs about 133 MiB. Keep Qt's global limit for other reads.
+    const int limit = QImageReader::allocationLimit();
+    const bool raiseLimit = limit == 128 && !qEnvironmentVariableIsSet("QT_IMAGEIO_MAXALLOC");
+    if (raiseLimit)
+        QImageReader::setAllocationLimit(256);
     QImage img = reader.read();
+    if (raiseLimit)
+        QImageReader::setAllocationLimit(limit);
     if (img.isNull())
         return false;
 

@@ -64,6 +64,11 @@ qt_add_resources(linux-paint translations PREFIX "/" FILES ${PAINT_TRANSLATIONS}
 option(BUILD_TESTING "Build LinuxPaint tests" OFF)
 if(BUILD_TESTING)
     enable_testing()
+    add_executable(document-test tests/document.cpp src/Document.cpp)
+    target_include_directories(document-test PRIVATE src)
+    target_link_libraries(document-test PRIVATE Qt6::Gui)
+    add_test(NAME large-png COMMAND document-test)
+
     add_executable(shape-test tests/shape.cpp src/Canvas.cpp src/Document.cpp
         src/tools/Tool.cpp src/tools/PaintTools.cpp src/tools/SelectTool.cpp
         src/tools/ShapeTool.cpp src/tools/TextTool.cpp)
