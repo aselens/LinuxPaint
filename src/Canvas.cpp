@@ -159,6 +159,12 @@ void Canvas::setStrokeSize(int size)
     update();
 }
 
+void Canvas::showSizePreview(bool visible)
+{
+    m_showSizePreview = visible;
+    update();
+}
+
 void Canvas::setBrush(BrushType brush)
 {
     m_settings.brush = brush;
@@ -459,6 +465,25 @@ void Canvas::paintEvent(QPaintEvent *event)
 
     drawSelectionOverlay(painter);
     drawCanvasHandles(painter);
+
+    if (m_showSizePreview) {
+        const QRect visible = canvasRect.intersected(visibleRegion().boundingRect());
+        const int factor = m_currentId == ToolId::Eraser ? 3 : m_currentId == ToolId::Brush ? 2 : 1;
+        const double diameter = m_settings.size * factor * m_zoom;
+        QRectF sample(0, 0, diameter, diameter);
+        sample.moveCenter(visible.center());
+        painter.save();
+        painter.setClipRect(visible, Qt::IntersectClip);
+        painter.setRenderHint(QPainter::Antialiasing);
+        QPainterPath outline;
+        if (m_currentId == ToolId::Eraser)
+            outline.addRect(sample);
+        else
+            outline.addEllipse(sample);
+        painter.strokePath(outline, QPen(Qt::white, 3));
+        painter.strokePath(outline, QPen(Qt::black, 1));
+        painter.restore();
+    }
 
     // Предпросмотр новых границ холста.
     if (m_resizingCanvas) {
@@ -852,6 +877,7 @@ void Canvas::beginFreeSelection(const QPainterPath &path)
     m_selection.active = true;
     m_selection.rect = bounds;
     m_selection.sourceRect = bounds;
+    m_selection.outline = path.translated(-bounds.topLeft());
     m_selection.pixels = maskedPixels(m_document->image(), path, bounds);
     m_selection.masked = true;
 
@@ -1028,6 +1054,12 @@ void Canvas::invertSelection()
 
     // Собираем «всё, кроме выделенного»: копия холста с дыркой на месте рамки.
     const QRect hole = m_selection.sourceRect;
+    QPainterPath outline;
+    outline.addRect(m_document->image().rect());
+    if (m_selection.outline.isEmpty())
+        outline.addRect(hole);
+    else
+        outline.addPath(m_selection.outline.translated(hole.topLeft()));
     const QImage holeMask = m_selection.pixels;
     const bool masked = m_selection.masked;
 
@@ -1056,6 +1088,7 @@ void Canvas::invertSelection()
     m_selection.active = true;
     m_selection.rect = bounds;
     m_selection.sourceRect = bounds;
+    m_selection.outline = outline;
     m_selection.pixels = pixels;
     m_selection.masked = true;
 
@@ -1077,6 +1110,37 @@ void Canvas::copySelection()
     if (!m_selection.active)
         return;
     QApplication::clipboard()->setImage(selectionImage());
+}
+
+void Canvas::copyVisibleLayers()
+{
+    if (!m_selection.active)
+        return;
+
+    const QRect area = m_selection.rect.intersected(m_document->composite().rect());
+    if (area.isEmpty())
+        return;
+
+    QImage result(area.size(), QImage::Format_ARGB32);
+    if (result.isNull())
+        return;
+    result.fill(Qt::transparent);
+    QPainter painter(&result);
+    painter.translate(-area.topLeft());
+    if (!m_selection.outline.isEmpty()) {
+        QTransform transform;
+        transform.translate(m_selection.rect.x(), m_selection.rect.y());
+        transform.scale(double(m_selection.rect.width()) / m_selection.pixels.width(),
+                        double(m_selection.rect.height()) / m_selection.pixels.height());
+        painter.setClipPath(transform.map(m_selection.outline));
+    }
+    painter.drawImage(area, m_document->composite(), area);
+    if (m_selection.floating) {
+        painter.setRenderHint(QPainter::SmoothPixmapTransform);
+        painter.drawImage(QRectF(m_selection.rect), selectionImage());
+    }
+    painter.end();
+    QApplication::clipboard()->setImage(result);
 }
 
 bool Canvas::canPaste() const
@@ -1161,6 +1225,7 @@ void Canvas::rotateSelection(int degrees)
     floatSelection();
     QTransform t;
     t.rotate(degrees);
+    m_selection.outline = QImage::trueMatrix(t, m_selection.pixels.width(), m_selection.pixels.height()).map(m_selection.outline);
     m_selection.pixels = m_selection.pixels.transformed(t, Qt::SmoothTransformation);
 
     // Поворачиваем вокруг центра рамки, как это делает Paint.
@@ -1181,6 +1246,11 @@ void Canvas::flipSelection(Qt::Orientation orientation)
     }
 
     floatSelection();
+    const bool horizontal = orientation == Qt::Horizontal;
+    QTransform mirror;
+    mirror.translate(horizontal ? m_selection.pixels.width() : 0, horizontal ? 0 : m_selection.pixels.height());
+    mirror.scale(horizontal ? -1 : 1, horizontal ? 1 : -1);
+    m_selection.outline = mirror.map(m_selection.outline);
     m_selection.pixels = m_selection.pixels.mirrored(orientation == Qt::Horizontal,
                                                      orientation == Qt::Vertical);
     update();

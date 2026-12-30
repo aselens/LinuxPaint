@@ -293,6 +293,10 @@ El lápiz siempre dibuja líneas nítidas.</translation>
             <translation>Cortar</translation>
         </message>
         <message>
+            <source>Копировать видимые слои</source>
+            <translation>Copiar capas visibles</translation>
+        </message>
+        <message>
             <source>Копировать</source>
             <translation>Copiar</translation>
         </message>

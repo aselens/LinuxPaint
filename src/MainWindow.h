@@ -162,6 +162,7 @@ private:
     QAction *m_undoAction = nullptr;
     QAction *m_redoAction = nullptr;
     QAction *m_cutAction = nullptr;
+    QAction *m_copyVisibleAction = nullptr;
     QAction *m_copyAction = nullptr;
     QAction *m_pasteAction = nullptr;
     QAction *m_pasteFromAction = nullptr;

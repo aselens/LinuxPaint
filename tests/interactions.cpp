@@ -53,5 +53,30 @@ int main(int argc, char **argv)
     if (clipboard->image().pixelColor(1, 1) != Qt::red
         || clipboard->image().pixelColor(8, 8).alpha() != 0)
         return 7;
-    return 0;
+    canvas->floatSelection();
+    canvas->setSelectionRect({30, 30, 10, 10});
+    copyVisible->trigger();
+    if (!canvas->selection().floating || clipboard->image().pixelColor(2, 2) != Qt::blue
+        || clipboard->image().pixelColor(1, 1) != Qt::red
+        || clipboard->image().pixelColor(8, 8).alpha() != 0)
+        return 10;
+    canvas->finishSelection();
+    canvas->setTool(ToolId::Pencil);
+    window.show();
+    app.processEvents();
+    for (auto *slider : window.findChildren<QSlider *>()) {
+        if (slider->orientation() != Qt::Vertical || slider->maximum() != 50)
+            continue;
+        slider->setValue(20);
+        const QImage original = doc->composite().copy();
+        const QImage before = canvas->grab().toImage();
+        slider->setSliderDown(true);
+        const QImage during = canvas->grab().toImage();
+        slider->setSliderDown(false);
+        if (during == before || canvas->grab().toImage() != before
+            || original != doc->composite())
+            return 8;
+        return 0;
+    }
+    return 9;
 }

@@ -293,6 +293,10 @@ The pencil always draws sharp lines.</translation>
             <translation>Cut</translation>
         </message>
         <message>
+            <source>Копировать видимые слои</source>
+            <translation>Copy visible layers</translation>
+        </message>
+        <message>
             <source>Копировать</source>
             <translation>Copy</translation>
         </message>

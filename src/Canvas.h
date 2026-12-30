@@ -26,6 +26,7 @@ struct SelectionState {
     QRect rect;                 // текущее положение/размер на холсте
     QRect sourceRect;           // откуда вырезано
     QImage pixels;              // содержимое выделения
+    QPainterPath outline; // Selection-local geometry, independent of layer alpha.
     bool masked = false;        // произвольная форма (в pixels есть альфа)
 };
 
@@ -54,6 +55,7 @@ public:
     void setColor2(const QColor &color);
     void swapColors();
     void setStrokeSize(int size);
+    void showSizePreview(bool visible);
     void setBrush(BrushType brush);
     void setShape(ShapeType shape);
     void setOutlineStyle(StrokeStyle style, bool enabled);
@@ -113,6 +115,7 @@ public:
 
     void cutSelection();
     void copySelection();
+    void copyVisibleLayers();
     void pasteFromClipboard();
     void pasteFromFile(const QString &path);
     bool canPaste() const;
@@ -181,6 +184,7 @@ private:
     ToolId m_currentId = ToolId::Pencil;
     ToolId m_previousId = ToolId::Pencil;
 
+    bool m_showSizePreview = false;
     double m_zoom = 1.0;
     bool m_showGrid = false;
     bool m_smoothZoom = false;

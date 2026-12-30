@@ -329,6 +329,7 @@ void MainWindow::createActions()
     m_redoAction = make(tr("Вернуть"), QKeySequence::Redo);
     m_cutAction = make(tr("Вырезать"), QKeySequence::Cut);
     m_copyAction = make(tr("Копировать"), QKeySequence::Copy);
+    m_copyVisibleAction = make(tr("Копировать видимые слои"), QKeySequence(QStringLiteral("Ctrl+Shift+C")));
     m_pasteAction = make(tr("Вставить"), QKeySequence::Paste);
     m_pasteFromAction = make(tr("Вставить из файла"));
     m_selectAllAction = make(tr("Выделить всё"), QKeySequence::SelectAll);
@@ -352,6 +353,7 @@ void MainWindow::createActions()
     });
     connect(m_cutAction, &QAction::triggered, this, [this] { m_canvas->cutSelection(); });
     connect(m_copyAction, &QAction::triggered, this, [this] { m_canvas->copySelection(); });
+    connect(m_copyVisibleAction, &QAction::triggered, m_canvas, &Canvas::copyVisibleLayers);
     connect(m_pasteAction, &QAction::triggered, this, [this] { m_canvas->pasteFromClipboard(); });
     connect(m_pasteFromAction, &QAction::triggered, this, &MainWindow::pasteFrom);
     connect(m_selectAllAction, &QAction::triggered, this, [this] { m_canvas->selectAll(); });
@@ -568,6 +570,7 @@ void MainWindow::createTopBar()
     editMenu->addSeparator();
     editMenu->addAction(m_cutAction);
     editMenu->addAction(m_copyAction);
+    editMenu->addAction(m_copyVisibleAction);
     editMenu->addAction(m_pasteAction);
     editMenu->addAction(m_pasteFromAction);
     editMenu->addSeparator();
@@ -658,6 +661,7 @@ void MainWindow::createRibbon()
     selectMenu->addSeparator();
     selectMenu->addAction(m_cutAction);
     selectMenu->addAction(m_copyAction);
+    selectMenu->addAction(m_copyVisibleAction);
     selectMenu->addAction(m_pasteAction);
     selectMenu->addAction(m_pasteFromAction);
     selectMenu->addSeparator();
@@ -1114,6 +1118,8 @@ void MainWindow::createCentralArea()
     opacityBox.value->setText(QStringLiteral("%1%").arg(m_canvas->settings().opacity));
     toleranceBox.value->setText(QStringLiteral("%1%").arg(m_canvas->settings().tolerance));
 
+    connect(sizeBox.slider, &QSlider::sliderPressed, this, [this] { m_canvas->showSizePreview(true); });
+    connect(sizeBox.slider, &QSlider::sliderReleased, this, [this] { m_canvas->showSizePreview(false); });
     QLabel *sizeValue = sizeBox.value;
     connect(sizeBox.slider, &QSlider::valueChanged, this, [this, sizeValue](int value) {
         m_canvas->setStrokeSize(value);
@@ -1692,6 +1698,7 @@ void MainWindow::updateActionStates()
 
     const bool hasSelection = m_canvas->hasSelection();
     m_cutAction->setEnabled(hasSelection);
+    m_copyVisibleAction->setEnabled(hasSelection);
     m_copyAction->setEnabled(hasSelection);
     m_cropAction->setEnabled(hasSelection);
     m_deleteSelectionAction->setEnabled(hasSelection);
