@@ -77,6 +77,12 @@ if(BUILD_TESTING)
     add_test(NAME shape-edges COMMAND shape-test)
     set_tests_properties(shape-edges PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
+    add_executable(interactions-test tests/interactions.cpp ${PAINT_SOURCES} ${PAINT_HEADERS})
+    target_include_directories(interactions-test PRIVATE src)
+    target_link_libraries(interactions-test PRIVATE Qt6::Widgets Qt6::PrintSupport)
+    add_test(NAME interactions COMMAND interactions-test)
+    set_tests_properties(interactions PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
     add_executable(language-test tests/language.cpp ${PAINT_SOURCES} ${PAINT_HEADERS})
     qt_add_resources(language-test test_translations PREFIX "/" FILES ${PAINT_TRANSLATIONS})
     target_include_directories(language-test PRIVATE src)
